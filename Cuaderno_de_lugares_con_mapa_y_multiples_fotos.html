@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cuaderno de lugares</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#EDF1F0;--card:#fff;--ink:#12231F;--mut:#5B6B66;--line:#D3DDDA;--acc:#0E6B5C;--accink:#fff;--danger:#B3321F;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1A17;--card:#172622;--ink:#E7F0ED;--mut:#93A59F;--line:#2A3D38;--acc:#3FC2A8;--accink:#06201A;--danger:#F08A78}}
+:root[data-theme="dark"]{--bg:#0F1A17;--card:#172622;--ink:#E7F0ED;--mut:#93A59F;--line:#2A3D38;--acc:#3FC2A8;--accink:#06201A;--danger:#F08A78}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 "Schibsted Grotesk",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+main{max-width:640px;margin:0 auto;padding:16px 16px 110px}
+h1{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:8px 0 2px}
+.sub{color:var(--mut);margin:0 0 14px}
+input,textarea,button{font:inherit;color:inherit}
+input[type=text],input[type=search],textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+textarea{min-height:130px;resize:vertical}
+.btn{border:0;border-radius:12px;padding:13px 18px;font-weight:600;background:var(--acc);color:var(--accink);cursor:pointer}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.del{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 6px 18px rgba(0,0,0,.25);padding:16px 22px;border-radius:999px}
+.item{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:0 0 10px;cursor:pointer}
+.item img{width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none;background:var(--line)}
+.item b{display:block;font-weight:600}
+.coord{font-variant-numeric:tabular-nums;font-weight:800;font-size:15px;color:var(--acc);letter-spacing:.01em}
+.small{color:var(--mut);font-size:13px}
+.clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.empty{text-align:center;color:var(--mut);padding:48px 12px;border:1px dashed var(--line);border-radius:14px}
+label.f{display:block;font-weight:600;margin:16px 0 6px}
+.photo{display:flex;align-items:center;justify-content:center;min-height:200px;border:2px dashed var(--line);border-radius:14px;overflow:hidden;background:var(--card);cursor:pointer;color:var(--mut);text-align:center}
+.photo img{width:100%;display:block}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.gps{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:6px}
+.bar{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}.bar .btn{flex:1}
+a{color:var(--acc);font-weight:600}
+.hide{display:none}
+.tabs{display:flex;gap:6px;margin:0 0 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{flex:1;border:0;background:transparent;padding:9px;border-radius:9px;font-weight:600;cursor:pointer;color:var(--mut)}
+.tabs button[aria-pressed=true]{background:var(--acc);color:var(--accink)}
+.map{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.map svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.sel{margin-top:10px}
+.links{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.gal:empty{display:none}
+.th{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
+.th img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.th .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.lb.hide{display:none}
+.lb img{max-width:100%;max-height:100%;object-fit:contain}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<section id="vList">
+  <h1>Cuaderno de lugares</h1>
+  <p class="sub" id="count"></p>
+  <div class="tabs" role="group" aria-label="Vista"><button id="tList" aria-pressed="true">Lista</button><button id="tMap" aria-pressed="false">Mapa</button></div>
+  <input type="search" id="q" placeholder="Buscar por título o nota" aria-label="Buscar">
+  <div id="list" style="margin-top:12px"></div>
+  <div id="mapView" class="hide" style="margin-top:12px">
+    <div class="map" id="map"></div>
+    <button class="btn sec" id="locBtn" style="width:100%;margin-top:8px">Mostrar mi posición</button>
+    <p class="small" id="mapMsg"></p>
+    <div id="sel" class="sel"></div>
+  </div>
+  <button class="btn fab" id="new">+ Nuevo lugar</button>
+</section>
+
+<section id="vEdit" class="hide">
+  <h1 id="eTitle">Nuevo lugar</h1>
+  <div id="gallery" class="gal"></div>
+  <div class="row"><label class="btn" for="file" style="text-align:center">Hacer foto</label><label class="btn sec" for="fileG" style="text-align:center">Elegir de la galería</label></div>
+  <input type="file" id="file" accept="image/*" capture="environment" class="hide">
+  <input type="file" id="fileG" accept="image/*" multiple class="hide">
+  <label class="f" for="name">Título</label>
+  <input type="text" id="name" placeholder="Ej. Mirador del puerto">
+  <label class="f" for="notes">Notas y descripción</label>
+  <textarea id="notes" placeholder="Qué hay aquí, por qué es importante, cómo llegar…"></textarea>
+  <label class="f">Ubicación GPS</label>
+  <div class="gps">
+    <div class="row">
+      <input type="text" id="lat" inputmode="decimal" placeholder="Latitud" aria-label="Latitud">
+      <input type="text" id="lng" inputmode="decimal" placeholder="Longitud" aria-label="Longitud">
+    </div>
+    <p class="small" id="gpsMsg" style="margin:8px 0">Sin ubicación todavía.</p>
+    <button class="btn sec" id="gpsBtn" type="button">Obtener mi ubicación</button>
+  </div>
+  <div class="bar">
+    <button class="btn" id="save">Guardar lugar</button>
+    <button class="btn sec" id="cancel">Cancelar</button>
+    <button class="btn del hide" id="del">Eliminar</button>
+  </div>
+</section>
+</main>
+<div id="lb" class="lb hide"><img alt="Foto ampliada"></div>
+
+<script>
+(function(){
+var DB=null,mem=[],cur=null,all=[],curRows=[],myPos=null,selId=null;
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+function openDB(){return new Promise(function(res){
+  try{var r=indexedDB.open('lugares',1);
+  r.onupgradeneeded=function(){r.result.createObjectStore('items',{keyPath:'id'})};
+  r.onsuccess=function(){DB=r.result;res()};r.onerror=function(){res()};}catch(e){res()}})}
+function getAll(){return new Promise(function(res){
+  if(!DB)return res(mem.slice());
+  try{var q=DB.transaction('items').objectStore('items').getAll();q.onsuccess=function(){res(q.result||[])};q.onerror=function(){res([])}}catch(e){res([])}})}
+function put(o){return new Promise(function(res){
+  if(!DB){mem=mem.filter(function(x){return x.id!==o.id});mem.push(o);return res()}
+  try{var t=DB.transaction('items','readwrite');t.objectStore('items').put(o);t.oncomplete=res;t.onerror=res}catch(e){res()}})}
+function remove(id){return new Promise(function(res){
+  if(!DB){mem=mem.filter(function(x){return x.id!==id});return res()}
+  try{var t=DB.transaction('items','readwrite');t.objectStore('items').delete(id);t.oncomplete=res;t.onerror=res}catch(e){res()}})}
+
+/* Capa de almacenamiento: para sincronizar con Supabase en el futuro, sustituye estas tres funciones por llamadas a su API (o escribe en ambos sitios: local y nube). */
+var Store={getAll:getAll,put:put,remove:remove};
+
+function nice(m){var p=Math.pow(10,Math.floor(Math.log(m)/Math.LN10)),n=m/p;return (n>=5?5:n>=2?2:1)*p}
+function gl(x){return 'https://www.google.com/maps/search/?api=1&query='+x.lat+','+x.lng}
+function osm(x){return 'https://www.openstreetmap.org/?mlat='+x.lat+'&mlon='+x.lng+'#map=17/'+x.lat+'/'+x.lng}
+function setView(v){
+  $('list').classList.toggle('hide',v!=='list');$('mapView').classList.toggle('hide',v!=='map');
+  $('tList').setAttribute('aria-pressed',v==='list');$('tMap').setAttribute('aria-pressed',v==='map');
+}
+function drawMap(){
+  var pts=curRows.filter(function(x){return x.lat!=null&&x.lng!=null}),box=$('map');
+  var a=pts.slice();if(myPos)a.push(myPos);
+  if(!a.length){box.innerHTML='<div class="empty" style="border:0">Ningún lugar con coordenadas todavía.</div>';$('mapMsg').textContent='';$('sel').innerHTML='';return}
+  var W=360,H=420,P=40,la=a.map(function(p){return p.lat}),lo=a.map(function(p){return p.lng});
+  var la0=Math.min.apply(null,la),la1=Math.max.apply(null,la),lo0=Math.min.apply(null,lo),lo1=Math.max.apply(null,lo);
+  var cy=(la0+la1)/2,cx=(lo0+lo1)/2,k=Math.cos(cy*Math.PI/180);
+  var s=Math.min((W-2*P)/Math.max((lo1-lo0)*k,0.0004),(H-2*P)/Math.max(la1-la0,0.0004));
+  var X=function(v){return (W/2+(v-cx)*k*s).toFixed(1)},Y=function(v){return (H/2-(v-cy)*s).toFixed(1)};
+  var o='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Mapa esquemático de tus lugares">',i;
+  for(i=1;i<6;i++){o+='<line x1="'+W*i/6+'" y1="0" x2="'+W*i/6+'" y2="'+H+'" style="stroke:var(--line)"/>'}
+  for(i=1;i<7;i++){o+='<line x1="0" y1="'+H*i/7+'" x2="'+W+'" y2="'+H*i/7+'" style="stroke:var(--line)"/>'}
+  var m=nice(90*111320/s),bw=m*s/111320;
+  o+='<path d="M'+P+' '+(H-14)+'h'+bw+'" style="stroke:var(--ink);stroke-width:2;fill:none"/><text x="'+P+'" y="'+(H-20)+'" font-size="11" style="fill:var(--mut)">'+(m>=1000?(m/1000)+' km':m+' m')+'</text>';
+  if(myPos){var mx=X(myPos.lng),my=Y(myPos.lat);o+='<circle cx="'+mx+'" cy="'+my+'" r="14" fill="#2F6FE4" opacity=".22"/><circle cx="'+mx+'" cy="'+my+'" r="6" fill="#2F6FE4" style="stroke:var(--card);stroke-width:2"/>'}
+  pts.forEach(function(p){
+    var x=X(p.lng),y=Y(p.lat),on=p.id===selId,t=p.name||'Sin título';if(t.length>18)t=t.slice(0,17)+'…';
+    o+='<g data-id="'+esc(p.id)+'" style="cursor:pointer"><circle cx="'+x+'" cy="'+y+'" r="18" fill="transparent"/><circle cx="'+x+'" cy="'+y+'" r="'+(on?12:8)+'" style="fill:var(--acc);stroke:var(--card);stroke-width:3"/><text x="'+x+'" y="'+(y-16)+'" text-anchor="middle" font-size="12" font-weight="600" style="fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:3px">'+esc(t)+'</text></g>';
+  });
+  box.innerHTML=o+'</svg>';
+  var sp=pts.filter(function(p){return p.id===selId})[0];
+  $('sel').innerHTML=sp?'<div class="item" style="cursor:default">'+(ph(sp).length?'<img alt="" src="'+ph(sp)[0]+'">':'')+'<div style="min-width:0"><b>'+esc(sp.name||'Sin título')+'</b><span class="coord">'+fmt(sp.lat)+', '+fmt(sp.lng)+'</span><div class="links"><a href="'+gl(sp)+'" target="_blank" rel="noopener">Google Maps</a><a href="'+osm(sp)+'" target="_blank" rel="noopener">OpenStreetMap</a><a href="#" data-edit="'+esc(sp.id)+'">Editar</a></div></div></div>':'<p class="small">Toca un punto para ver el lugar.</p>';
+  $('mapMsg').textContent=pts.length+(pts.length===1?' lugar en el mapa.':' lugares en el mapa.')+(curRows.length>pts.length?' Hay '+(curRows.length-pts.length)+' sin coordenadas.':'')+' Es un mapa esquemático sin calles: abre un punto en Google Maps u OpenStreetMap para verlo con calles y satélite.';
+}
+
+function show(v){$('vList').classList.toggle('hide',v!=='list');$('vEdit').classList.toggle('hide',v!=='edit');window.scrollTo(0,0)}
+function fmt(n){return (+n).toFixed(5)}
+function fdate(t){return new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})}
+
+async function render(){
+  all=(await Store.getAll()).sort(function(a,b){return b.ts-a.ts});
+  var q=$('q').value.trim().toLowerCase();
+  var rows=all.filter(function(x){return !q||(x.name+' '+x.notes).toLowerCase().indexOf(q)>-1});
+  curRows=rows;drawMap();
+  $('count').textContent=all.length?all.length+(all.length===1?' lugar guardado':' lugares guardados'):'';
+  if(!rows.length){$('list').innerHTML='<div class="empty">'+(all.length?'Ningún lugar coincide con la búsqueda.':'Aún no hay lugares. Pulsa “Nuevo lugar” para hacer tu primera foto con ubicación.')+'</div>';return}
+  $('list').innerHTML=rows.map(function(x){
+    var c=(x.lat!=null)?'<span class="coord">'+fmt(x.lat)+', '+fmt(x.lng)+'</span>':'<span class="small">Sin coordenadas</span>';
+    return '<div class="item" data-id="'+esc(x.id)+'" tabindex="0" role="button">'+
+      (ph(x).length?'<img alt="" src="'+ph(x)[0]+'">':'<img alt="">')+
+      '<div style="min-width:0"><b>'+esc(x.name||'Sin título')+'</b>'+c+
+      '<div class="small clip">'+esc(x.notes)+'</div><div class="small">'+fdate(x.ts)+(ph(x).length>1?', '+ph(x).length+' fotos':'')+'</div></div></div>'}).join('');
+}
+
+function ph(x){return x.photos&&x.photos.length?x.photos:(x.photo?[x.photo]:[])}
+function renderGal(){$('gallery').innerHTML=cur.photos.map(function(d,i){return '<div class="th"><img data-i="'+i+'" alt="Foto '+(i+1)+'" src="'+d+'"><button class="x" type="button" data-rm="'+i+'" aria-label="Quitar foto '+(i+1)+'">×</button></div>'}).join('')}
+function gpsStatus(m){$('gpsMsg').textContent=m}
+function getGPS(){
+  if(!navigator.geolocation){gpsStatus('Este navegador no permite GPS. Escribe las coordenadas a mano.');return}
+  gpsStatus('Buscando señal GPS…');
+  navigator.geolocation.getCurrentPosition(function(p){
+    $('lat').value=p.coords.latitude.toFixed(6);$('lng').value=p.coords.longitude.toFixed(6);
+    cur.acc=Math.round(p.coords.accuracy);
+    gpsStatus('Ubicación guardada. Precisión de unos '+cur.acc+' m.');
+  },function(e){
+    gpsStatus(e.code===1?'Permiso de ubicación denegado. Actívalo en los ajustes del navegador o escribe las coordenadas.':'No se pudo obtener la ubicación. Inténtalo al aire libre o escribe las coordenadas.');
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+}
+
+function compress(file){return new Promise(function(res){
+  var fr=new FileReader();
+  fr.onload=function(){var im=new Image();
+    im.onload=function(){var M=1280,s=Math.min(1,M/Math.max(im.width,im.height));
+      var c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.72))};
+    im.onerror=function(){res(fr.result)};im.src=fr.result};
+  fr.readAsDataURL(file)})}
+
+function openEdit(item){
+  cur=item?Object.assign({},item):{id:'p'+Date.now()+Math.random().toString(36).slice(2,6),ts:Date.now(),name:'',notes:'',lat:null,lng:null,photos:[]};
+  $('eTitle').textContent=item?'Editar lugar':'Nuevo lugar';
+  $('name').value=cur.name;$('notes').value=cur.notes;
+  $('lat').value=cur.lat!=null?cur.lat:'';$('lng').value=cur.lng!=null?cur.lng:'';
+  $('del').classList.toggle('hide',!item);
+  cur.photos=ph(cur).slice();delete cur.photo;renderGal();
+  gpsStatus(cur.lat!=null?'Ubicación guardada'+(cur.acc?' (±'+cur.acc+' m).':'.'):'Sin ubicación todavía.');
+  show('edit');
+  if(!item)getGPS();
+}
+
+$('new').onclick=function(){openEdit(null)};
+$('tList').onclick=function(){setView('list')};
+$('tMap').onclick=function(){setView('map');drawMap()};
+$('map').onclick=function(e){var g=e.target.closest('[data-id]');if(!g)return;selId=g.getAttribute('data-id');drawMap()};
+$('sel').onclick=function(e){var l=e.target.closest('[data-edit]');if(!l)return;e.preventDefault();var it=all.filter(function(x){return x.id===l.getAttribute('data-edit')})[0];if(it)openEdit(it)};
+$('locBtn').onclick=function(){
+  if(!navigator.geolocation){$('mapMsg').textContent='Este navegador no permite GPS.';return}
+  $('mapMsg').textContent='Buscando tu posición…';
+  navigator.geolocation.getCurrentPosition(function(p){myPos={lat:p.coords.latitude,lng:p.coords.longitude};drawMap()},function(){$('mapMsg').textContent='No se pudo obtener tu posición. Revisa el permiso de ubicación del navegador.'},{enableHighAccuracy:true,timeout:20000});
+};
+$('q').oninput=render;
+async function addFiles(e){var fs=Array.prototype.slice.call(e.target.files);e.target.value='';
+  for(var i=0;i<fs.length;i++){cur.photos.push(await compress(fs[i]));renderGal()}
+  if(fs.length&&$('lat').value==='')getGPS()}
+$('file').onchange=addFiles;$('fileG').onchange=addFiles;
+$('gallery').onclick=function(e){var r=e.target.closest('[data-rm]');
+  if(r){if(confirm('¿Quitar esta foto?')){cur.photos.splice(+r.getAttribute('data-rm'),1);renderGal()}return}
+  var im=e.target.closest('img[data-i]');if(im){$('lb').querySelector('img').src=im.src;$('lb').classList.remove('hide')}};
+$('lb').onclick=function(){this.classList.add('hide')};
+$('gpsBtn').onclick=getGPS;
+$('cancel').onclick=function(){show('list')};
+$('save').onclick=async function(){
+  var la=parseFloat(String($('lat').value).replace(',','.')),lo=parseFloat(String($('lng').value).replace(',','.'));
+  if(!cur.photos.length&&!$('name').value.trim()&&!$('notes').value.trim()){gpsStatus('Añade al menos una foto, un título o una nota.');return}
+  cur.name=$('name').value.trim();cur.notes=$('notes').value.trim();
+  cur.lat=isNaN(la)?null:la;cur.lng=isNaN(lo)?null:lo;
+  await Store.put(cur);await render();show('list')};
+$('del').onclick=async function(){
+  if(!confirm('¿Eliminar este lugar? No se puede deshacer.'))return;
+  await Store.remove(cur.id);await render();show('list')};
+$('list').onclick=function(e){var el=e.target.closest('.item');if(!el)return;
+  var it=all.filter(function(x){return x.id===el.dataset.id})[0];if(it)openEdit(it)};
+$('list').onkeydown=function(e){if(e.key==='Enter'){var el=e.target.closest('.item');if(el)el.click()}};
+
+openDB().then(render);
+})();
+</script>
+</body>
+</html>
