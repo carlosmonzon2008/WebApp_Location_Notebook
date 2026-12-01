@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cuaderno de lugares</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#EDF1F0;--card:#fff;--ink:#12231F;--mut:#5B6B66;--line:#D3DDDA;--acc:#0E6B5C;--accink:#fff;--danger:#B3321F;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1A17;--card:#172622;--ink:#E7F0ED;--mut:#93A59F;--line:#2A3D38;--acc:#3FC2A8;--accink:#06201A;--danger:#F08A78}}
+:root[data-theme="dark"]{--bg:#0F1A17;--card:#172622;--ink:#E7F0ED;--mut:#93A59F;--line:#2A3D38;--acc:#3FC2A8;--accink:#06201A;--danger:#F08A78}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 "Schibsted Grotesk",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+main{max-width:640px;margin:0 auto;padding:16px 16px 110px}
+h1{font-size:28px;font-weight:800;letter-spacing:-.02em;margin:8px 0 2px}
+.sub{color:var(--mut);margin:0 0 14px}
+input,textarea,button{font:inherit;color:inherit}
+input[type=text],input[type=search],textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+textarea{min-height:130px;resize:vertical}
+.btn{border:0;border-radius:12px;padding:13px 18px;font-weight:600;background:var(--acc);color:var(--accink);cursor:pointer}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.del{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 6px 18px rgba(0,0,0,.25);padding:16px 22px;border-radius:999px}
+.item{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin:0 0 10px;cursor:pointer}
+.item img{width:84px;height:84px;object-fit:cover;border-radius:10px;flex:none;background:var(--line)}
+.item b{display:block;font-weight:600}
+.coord{font-variant-numeric:tabular-nums;font-weight:800;font-size:15px;color:var(--acc);letter-spacing:.01em}
+.small{color:var(--mut);font-size:13px}
+.clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.empty{text-align:center;color:var(--mut);padding:48px 12px;border:1px dashed var(--line);border-radius:14px}
+label.f{display:block;font-weight:600;margin:16px 0 6px}
+.photo{display:flex;align-items:center;justify-content:center;min-height:200px;border:2px dashed var(--line);border-radius:14px;overflow:hidden;background:var(--card);cursor:pointer;color:var(--mut);text-align:center}
+.photo img{width:100%;display:block}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.gps{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:6px}
+.bar{display:flex;gap:8px;margin-top:20px;flex-wrap:wrap}.bar .btn{flex:1}
+a{color:var(--acc);font-weight:600}
+.hide{display:none}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<section id="vList">
+  <h1>Cuaderno de lugares</h1>
+  <p class="sub" id="count"></p>
+  <input type="search" id="q" placeholder="Buscar por título o nota" aria-label="Buscar">
+  <div id="list" style="margin-top:12px"></div>
+  <button class="btn fab" id="new">+ Nuevo lugar</button>
+</section>
+
+<section id="vEdit" class="hide">
+  <h1 id="eTitle">Nuevo lugar</h1>
+  <label class="photo" id="photoBox" for="file"><span>Toca para hacer una foto</span></label>
+  <input type="file" id="file" accept="image/*" capture="environment" class="hide">
+  <label class="f" for="name">Título</label>
+  <input type="text" id="name" placeholder="Ej. Mirador del puerto">
+  <label class="f" for="notes">Notas y descripción</label>
+  <textarea id="notes" placeholder="Qué hay aquí, por qué es importante, cómo llegar…"></textarea>
+  <label class="f">Ubicación GPS</label>
+  <div class="gps">
+    <div class="row">
+      <input type="text" id="lat" inputmode="decimal" placeholder="Latitud" aria-label="Latitud">
+      <input type="text" id="lng" inputmode="decimal" placeholder="Longitud" aria-label="Longitud">
+    </div>
+    <p class="small" id="gpsMsg" style="margin:8px 0">Sin ubicación todavía.</p>
+    <button class="btn sec" id="gpsBtn" type="button">Obtener mi ubicación</button>
+  </div>
+  <div class="bar">
+    <button class="btn" id="save">Guardar lugar</button>
+    <button class="btn sec" id="cancel">Cancelar</button>
+    <button class="btn del hide" id="del">Eliminar</button>
+  </div>
+</section>
+</main>
+
+<script>
+(function(){
+var DB=null,mem=[],cur=null,all=[];
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+function openDB(){return new Promise(function(res){
+  try{var r=indexedDB.open('lugares',1);
+  r.onupgradeneeded=function(){r.result.createObjectStore('items',{keyPath:'id'})};
+  r.onsuccess=function(){DB=r.result;res()};r.onerror=function(){res()};}catch(e){res()}})}
+function getAll(){return new Promise(function(res){
+  if(!DB)return res(mem.slice());
+  try{var q=DB.transaction('items').objectStore('items').getAll();q.onsuccess=function(){res(q.result||[])};q.onerror=function(){res([])}}catch(e){res([])}})}
+function put(o){return new Promise(function(res){
+  if(!DB){mem=mem.filter(function(x){return x.id!==o.id});mem.push(o);return res()}
+  try{var t=DB.transaction('items','readwrite');t.objectStore('items').put(o);t.oncomplete=res;t.onerror=res}catch(e){res()}})}
+function remove(id){return new Promise(function(res){
+  if(!DB){mem=mem.filter(function(x){return x.id!==id});return res()}
+  try{var t=DB.transaction('items','readwrite');t.objectStore('items').delete(id);t.oncomplete=res;t.onerror=res}catch(e){res()}})}
+
+function show(v){$('vList').classList.toggle('hide',v!=='list');$('vEdit').classList.toggle('hide',v!=='edit');window.scrollTo(0,0)}
+function fmt(n){return (+n).toFixed(5)}
+function fdate(t){return new Date(t).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'})}
+
+async function render(){
+  all=(await getAll()).sort(function(a,b){return b.ts-a.ts});
+  var q=$('q').value.trim().toLowerCase();
+  var rows=all.filter(function(x){return !q||(x.name+' '+x.notes).toLowerCase().indexOf(q)>-1});
+  $('count').textContent=all.length?all.length+(all.length===1?' lugar guardado':' lugares guardados'):'';
+  if(!rows.length){$('list').innerHTML='<div class="empty">'+(all.length?'Ningún lugar coincide con la búsqueda.':'Aún no hay lugares. Pulsa “Nuevo lugar” para hacer tu primera foto con ubicación.')+'</div>';return}
+  $('list').innerHTML=rows.map(function(x){
+    var c=(x.lat!=null)?'<span class="coord">'+fmt(x.lat)+', '+fmt(x.lng)+'</span>':'<span class="small">Sin coordenadas</span>';
+    return '<div class="item" data-id="'+esc(x.id)+'" tabindex="0" role="button">'+
+      (x.photo?'<img alt="" src="'+x.photo+'">':'<img alt="">')+
+      '<div style="min-width:0"><b>'+esc(x.name||'Sin título')+'</b>'+c+
+      '<div class="small clip">'+esc(x.notes)+'</div><div class="small">'+fdate(x.ts)+'</div></div></div>'}).join('');
+}
+
+function setPhoto(d){
+  cur.photo=d;
+  $('photoBox').innerHTML=d?'<img alt="Foto del lugar" src="'+d+'">':'<span>Toca para hacer una foto</span>';
+}
+function gpsStatus(m){$('gpsMsg').textContent=m}
+function getGPS(){
+  if(!navigator.geolocation){gpsStatus('Este navegador no permite GPS. Escribe las coordenadas a mano.');return}
+  gpsStatus('Buscando señal GPS…');
+  navigator.geolocation.getCurrentPosition(function(p){
+    $('lat').value=p.coords.latitude.toFixed(6);$('lng').value=p.coords.longitude.toFixed(6);
+    cur.acc=Math.round(p.coords.accuracy);
+    gpsStatus('Ubicación guardada. Precisión de unos '+cur.acc+' m.');
+  },function(e){
+    gpsStatus(e.code===1?'Permiso de ubicación denegado. Actívalo en los ajustes del navegador o escribe las coordenadas.':'No se pudo obtener la ubicación. Inténtalo al aire libre o escribe las coordenadas.');
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+}
+
+function compress(file){return new Promise(function(res){
+  var fr=new FileReader();
+  fr.onload=function(){var im=new Image();
+    im.onload=function(){var M=1280,s=Math.min(1,M/Math.max(im.width,im.height));
+      var c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.72))};
+    im.onerror=function(){res(fr.result)};im.src=fr.result};
+  fr.readAsDataURL(file)})}
+
+function openEdit(item){
+  cur=item?Object.assign({},item):{id:'p'+Date.now()+Math.random().toString(36).slice(2,6),ts:Date.now(),name:'',notes:'',lat:null,lng:null,photo:''};
+  $('eTitle').textContent=item?'Editar lugar':'Nuevo lugar';
+  $('name').value=cur.name;$('notes').value=cur.notes;
+  $('lat').value=cur.lat!=null?cur.lat:'';$('lng').value=cur.lng!=null?cur.lng:'';
+  $('del').classList.toggle('hide',!item);
+  setPhoto(cur.photo);
+  gpsStatus(cur.lat!=null?'Ubicación guardada'+(cur.acc?' (±'+cur.acc+' m).':'.'):'Sin ubicación todavía.');
+  show('edit');
+  if(!item)getGPS();
+}
+
+$('new').onclick=function(){openEdit(null)};
+$('q').oninput=render;
+$('file').onchange=async function(e){var f=e.target.files[0];if(!f)return;setPhoto(await compress(f));e.target.value='';
+  if($('lat').value==='')getGPS()};
+$('gpsBtn').onclick=getGPS;
+$('cancel').onclick=function(){show('list')};
+$('save').onclick=async function(){
+  var la=parseFloat(String($('lat').value).replace(',','.')),lo=parseFloat(String($('lng').value).replace(',','.'));
+  if(!cur.photo&&!$('name').value.trim()&&!$('notes').value.trim()){gpsStatus('Añade al menos una foto, un título o una nota.');return}
+  cur.name=$('name').value.trim();cur.notes=$('notes').value.trim();
+  cur.lat=isNaN(la)?null:la;cur.lng=isNaN(lo)?null:lo;
+  await put(cur);await render();show('list')};
+$('del').onclick=async function(){
+  if(!confirm('¿Eliminar este lugar? No se puede deshacer.'))return;
+  await remove(cur.id);await render();show('list')};
+$('list').onclick=function(e){var el=e.target.closest('.item');if(!el)return;
+  var it=all.filter(function(x){return x.id===el.dataset.id})[0];if(it)openEdit(it)};
+$('list').onkeydown=function(e){if(e.key==='Enter'){var el=e.target.closest('.item');if(el)el.click()}};
+
+openDB().then(render);
+})();
+</script>
+</body>
+</html>
