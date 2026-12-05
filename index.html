@@ -45,6 +45,14 @@ a{color:var(--acc);font-weight:600}
 .map svg{display:block;width:100%;height:auto;touch-action:manipulation}
 .sel{margin-top:10px}
 .links{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.gal:empty{display:none}
+.th{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
+.th img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.th .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.lb.hide{display:none}
+.lb img{max-width:100%;max-height:100%;object-fit:contain}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 </style>
 </head>
@@ -67,8 +75,10 @@ a{color:var(--acc);font-weight:600}
 
 <section id="vEdit" class="hide">
   <h1 id="eTitle">Nuevo lugar</h1>
-  <label class="photo" id="photoBox" for="file"><span>Toca para hacer una foto</span></label>
+  <div id="gallery" class="gal"></div>
+  <div class="row"><label class="btn" for="file" style="text-align:center">Hacer foto</label><label class="btn sec" for="fileG" style="text-align:center">Elegir de la galería</label></div>
   <input type="file" id="file" accept="image/*" capture="environment" class="hide">
+  <input type="file" id="fileG" accept="image/*" multiple class="hide">
   <label class="f" for="name">Título</label>
   <input type="text" id="name" placeholder="Ej. Mirador del puerto">
   <label class="f" for="notes">Notas y descripción</label>
@@ -89,6 +99,7 @@ a{color:var(--acc);font-weight:600}
   </div>
 </section>
 </main>
+<div id="lb" class="lb hide"><img alt="Foto ampliada"></div>
 
 <script>
 (function(){
@@ -141,7 +152,7 @@ function drawMap(){
   });
   box.innerHTML=o+'</svg>';
   var sp=pts.filter(function(p){return p.id===selId})[0];
-  $('sel').innerHTML=sp?'<div class="item" style="cursor:default">'+(sp.photo?'<img alt="" src="'+sp.photo+'">':'')+'<div style="min-width:0"><b>'+esc(sp.name||'Sin título')+'</b><span class="coord">'+fmt(sp.lat)+', '+fmt(sp.lng)+'</span><div class="links"><a href="'+gl(sp)+'" target="_blank" rel="noopener">Google Maps</a><a href="'+osm(sp)+'" target="_blank" rel="noopener">OpenStreetMap</a><a href="#" data-edit="'+esc(sp.id)+'">Editar</a></div></div></div>':'<p class="small">Toca un punto para ver el lugar.</p>';
+  $('sel').innerHTML=sp?'<div class="item" style="cursor:default">'+(ph(sp).length?'<img alt="" src="'+ph(sp)[0]+'">':'')+'<div style="min-width:0"><b>'+esc(sp.name||'Sin título')+'</b><span class="coord">'+fmt(sp.lat)+', '+fmt(sp.lng)+'</span><div class="links"><a href="'+gl(sp)+'" target="_blank" rel="noopener">Google Maps</a><a href="'+osm(sp)+'" target="_blank" rel="noopener">OpenStreetMap</a><a href="#" data-edit="'+esc(sp.id)+'">Editar</a></div></div></div>':'<p class="small">Toca un punto para ver el lugar.</p>';
   $('mapMsg').textContent=pts.length+(pts.length===1?' lugar en el mapa.':' lugares en el mapa.')+(curRows.length>pts.length?' Hay '+(curRows.length-pts.length)+' sin coordenadas.':'')+' Es un mapa esquemático sin calles: abre un punto en Google Maps u OpenStreetMap para verlo con calles y satélite.';
 }
 
@@ -159,15 +170,13 @@ async function render(){
   $('list').innerHTML=rows.map(function(x){
     var c=(x.lat!=null)?'<span class="coord">'+fmt(x.lat)+', '+fmt(x.lng)+'</span>':'<span class="small">Sin coordenadas</span>';
     return '<div class="item" data-id="'+esc(x.id)+'" tabindex="0" role="button">'+
-      (x.photo?'<img alt="" src="'+x.photo+'">':'<img alt="">')+
+      (ph(x).length?'<img alt="" src="'+ph(x)[0]+'">':'<img alt="">')+
       '<div style="min-width:0"><b>'+esc(x.name||'Sin título')+'</b>'+c+
-      '<div class="small clip">'+esc(x.notes)+'</div><div class="small">'+fdate(x.ts)+'</div></div></div>'}).join('');
+      '<div class="small clip">'+esc(x.notes)+'</div><div class="small">'+fdate(x.ts)+(ph(x).length>1?', '+ph(x).length+' fotos':'')+'</div></div></div>'}).join('');
 }
 
-function setPhoto(d){
-  cur.photo=d;
-  $('photoBox').innerHTML=d?'<img alt="Foto del lugar" src="'+d+'">':'<span>Toca para hacer una foto</span>';
-}
+function ph(x){return x.photos&&x.photos.length?x.photos:(x.photo?[x.photo]:[])}
+function renderGal(){$('gallery').innerHTML=cur.photos.map(function(d,i){return '<div class="th"><img data-i="'+i+'" alt="Foto '+(i+1)+'" src="'+d+'"><button class="x" type="button" data-rm="'+i+'" aria-label="Quitar foto '+(i+1)+'">×</button></div>'}).join('')}
 function gpsStatus(m){$('gpsMsg').textContent=m}
 function getGPS(){
   if(!navigator.geolocation){gpsStatus('Este navegador no permite GPS. Escribe las coordenadas a mano.');return}
@@ -191,12 +200,12 @@ function compress(file){return new Promise(function(res){
   fr.readAsDataURL(file)})}
 
 function openEdit(item){
-  cur=item?Object.assign({},item):{id:'p'+Date.now()+Math.random().toString(36).slice(2,6),ts:Date.now(),name:'',notes:'',lat:null,lng:null,photo:''};
+  cur=item?Object.assign({},item):{id:'p'+Date.now()+Math.random().toString(36).slice(2,6),ts:Date.now(),name:'',notes:'',lat:null,lng:null,photos:[]};
   $('eTitle').textContent=item?'Editar lugar':'Nuevo lugar';
   $('name').value=cur.name;$('notes').value=cur.notes;
   $('lat').value=cur.lat!=null?cur.lat:'';$('lng').value=cur.lng!=null?cur.lng:'';
   $('del').classList.toggle('hide',!item);
-  setPhoto(cur.photo);
+  cur.photos=ph(cur).slice();delete cur.photo;renderGal();
   gpsStatus(cur.lat!=null?'Ubicación guardada'+(cur.acc?' (±'+cur.acc+' m).':'.'):'Sin ubicación todavía.');
   show('edit');
   if(!item)getGPS();
@@ -213,13 +222,19 @@ $('locBtn').onclick=function(){
   navigator.geolocation.getCurrentPosition(function(p){myPos={lat:p.coords.latitude,lng:p.coords.longitude};drawMap()},function(){$('mapMsg').textContent='No se pudo obtener tu posición. Revisa el permiso de ubicación del navegador.'},{enableHighAccuracy:true,timeout:20000});
 };
 $('q').oninput=render;
-$('file').onchange=async function(e){var f=e.target.files[0];if(!f)return;setPhoto(await compress(f));e.target.value='';
-  if($('lat').value==='')getGPS()};
+async function addFiles(e){var fs=Array.prototype.slice.call(e.target.files);e.target.value='';
+  for(var i=0;i<fs.length;i++){cur.photos.push(await compress(fs[i]));renderGal()}
+  if(fs.length&&$('lat').value==='')getGPS()}
+$('file').onchange=addFiles;$('fileG').onchange=addFiles;
+$('gallery').onclick=function(e){var r=e.target.closest('[data-rm]');
+  if(r){if(confirm('¿Quitar esta foto?')){cur.photos.splice(+r.getAttribute('data-rm'),1);renderGal()}return}
+  var im=e.target.closest('img[data-i]');if(im){$('lb').querySelector('img').src=im.src;$('lb').classList.remove('hide')}};
+$('lb').onclick=function(){this.classList.add('hide')};
 $('gpsBtn').onclick=getGPS;
 $('cancel').onclick=function(){show('list')};
 $('save').onclick=async function(){
   var la=parseFloat(String($('lat').value).replace(',','.')),lo=parseFloat(String($('lng').value).replace(',','.'));
-  if(!cur.photo&&!$('name').value.trim()&&!$('notes').value.trim()){gpsStatus('Añade al menos una foto, un título o una nota.');return}
+  if(!cur.photos.length&&!$('name').value.trim()&&!$('notes').value.trim()){gpsStatus('Añade al menos una foto, un título o una nota.');return}
   cur.name=$('name').value.trim();cur.notes=$('notes').value.trim();
   cur.lat=isNaN(la)?null:la;cur.lng=isNaN(lo)?null:lo;
   await Store.put(cur);await render();show('list')};
